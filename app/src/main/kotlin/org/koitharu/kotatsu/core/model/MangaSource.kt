@@ -40,12 +40,21 @@ data object ComiclandMangaSource : MangaSource {
 	const val isBroken = false
 }
 
+data object NhentaiMangaSource : MangaSource {
+	override val name = "NHENTAI"
+	const val title = "nhentai"
+	const val locale = "en"
+	val contentType = ContentType.HENTAI
+	const val isBroken = false
+}
+
 fun MangaSource(name: String?): MangaSource {
 	when (name ?: return UnknownMangaSource) {
 		UnknownMangaSource.name -> return UnknownMangaSource
 		LocalMangaSource.name -> return LocalMangaSource
 		TestMangaSource.name -> return TestMangaSource
 		ComiclandMangaSource.name -> return ComiclandMangaSource
+		NhentaiMangaSource.name -> return NhentaiMangaSource
 	}
 	if (name.startsWith("content:")) {
 		val parts = name.substringAfter(':').splitTwoParts('/') ?: return UnknownMangaSource
@@ -63,6 +72,7 @@ fun MangaSource.isNsfw(): Boolean = when (this) {
 	is MangaSourceInfo -> mangaSource.isNsfw()
 	is MangaParserSource -> contentType == ContentType.HENTAI
 	ComiclandMangaSource -> false
+	NhentaiMangaSource -> true
 	else -> false
 }
 
@@ -92,6 +102,7 @@ tailrec fun MangaSource.unwrap(): MangaSource = if (this is MangaSourceInfo) {
 fun MangaSource.getLocale(): Locale? = when (val s = unwrap()) {
 	is MangaParserSource -> s.locale.toLocaleOrNull()
 	ComiclandMangaSource -> Locale.ENGLISH
+	NhentaiMangaSource -> Locale.ENGLISH
 	else -> null
 }
 
@@ -108,6 +119,12 @@ fun MangaSource.getSummary(context: Context): String? = when (val source = unwra
 		context.getString(R.string.source_summary_pattern, type, locale)
 	}
 
+	NhentaiMangaSource -> {
+		val type = context.getString(NhentaiMangaSource.contentType.titleResId)
+		val locale = Locale.ENGLISH.getDisplayName(context)
+		context.getString(R.string.source_summary_pattern, type, locale)
+	}
+
 	is ExternalMangaSource -> context.getString(R.string.external_source)
 
 	else -> null
@@ -116,6 +133,7 @@ fun MangaSource.getSummary(context: Context): String? = when (val source = unwra
 fun MangaSource.getTitle(context: Context): String = when (val source = unwrap()) {
 	is MangaParserSource -> source.title
 	ComiclandMangaSource -> ComiclandMangaSource.title
+	NhentaiMangaSource -> NhentaiMangaSource.title
 	LocalMangaSource -> context.getString(R.string.local_storage)
 	TestMangaSource -> context.getString(R.string.test_parser)
 	is ExternalMangaSource -> source.resolveName(context)
@@ -125,24 +143,28 @@ fun MangaSource.getTitle(context: Context): String = when (val source = unwrap()
 val MangaSource.locale: String get() = when (val s = unwrap()) {
 	is MangaParserSource -> s.locale
 	ComiclandMangaSource -> ComiclandMangaSource.locale
+	NhentaiMangaSource -> NhentaiMangaSource.locale
 	else -> "en"
 }
 
 val MangaSource.contentType: ContentType get() = when (val s = unwrap()) {
 	is MangaParserSource -> s.contentType
 	ComiclandMangaSource -> ComiclandMangaSource.contentType
+	NhentaiMangaSource -> NhentaiMangaSource.contentType
 	else -> ContentType.OTHER
 }
 
 val MangaSource.title: String get() = when (val s = unwrap()) {
 	is MangaParserSource -> s.title
 	ComiclandMangaSource -> ComiclandMangaSource.title
+	NhentaiMangaSource -> NhentaiMangaSource.title
 	else -> name
 }
 
 val MangaSource.isBroken: Boolean get() = when (val s = unwrap()) {
 	is MangaParserSource -> s.isBroken
 	ComiclandMangaSource -> ComiclandMangaSource.isBroken
+	NhentaiMangaSource -> NhentaiMangaSource.isBroken
 	else -> false
 }
 

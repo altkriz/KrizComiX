@@ -5,4 +5,7 @@ plugins {
   alias(libs.plugins.google.devtools.ksp) apply false
   alias(libs.plugins.secrets) apply false
   alias(libs.plugins.google.services) apply false
+  id("com.google.dagger.hilt.android") version "2.56.1" apply false
+  id("androidx.room") version "2.7.0" apply false
+  id("org.jetbrains.kotlin.plugin.serialization") version "2.2.10" apply false
 }

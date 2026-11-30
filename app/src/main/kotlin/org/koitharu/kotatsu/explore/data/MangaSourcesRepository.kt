@@ -22,6 +22,7 @@ import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.db.dao.MangaSourcesDao
 import org.koitharu.kotatsu.core.db.entity.MangaSourceEntity
 import org.koitharu.kotatsu.core.model.ComiclandMangaSource
+import org.koitharu.kotatsu.core.model.NhentaiMangaSource
 import org.koitharu.kotatsu.core.model.MangaSourceInfo
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.isNsfw
@@ -56,6 +57,7 @@ class MangaSourcesRepository @Inject constructor(
 	val allMangaSources: Set<MangaSource> = Collections.unmodifiableSet(
 		LinkedHashSet<MangaSource>().also {
 			it.add(ComiclandMangaSource)
+			it.add(NhentaiMangaSource)
 			MangaParserSource.entries.filterNotTo(it, MangaParserSource::isBroken)
 		}
 	)
@@ -262,7 +264,7 @@ class MangaSourcesRepository @Inject constructor(
 		var maxSortKey = dao.getMaxSortKey()
 		val isAllEnabled = settings.isAllSourcesEnabled
 		val entities = new.map { x ->
-			val isComicland = x == ComiclandMangaSource
+			val isComicland = x == ComiclandMangaSource || x == NhentaiMangaSource
 			MangaSourceEntity(
 				source = x.name,
 				isEnabled = isAllEnabled || isComicland,
@@ -405,5 +407,9 @@ class MangaSourcesRepository @Inject constructor(
 	}
 
 	private fun String.toMangaSourceOrNull(): MangaSource? =
-		if (this == ComiclandMangaSource.name) ComiclandMangaSource else MangaParserSource.entries.find { it.name == this }
+		when (this) {
+			ComiclandMangaSource.name -> ComiclandMangaSource
+			NhentaiMangaSource.name -> NhentaiMangaSource
+			else -> MangaParserSource.entries.find { it.name == this }
+		}
 }

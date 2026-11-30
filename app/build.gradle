@@ -2,27 +2,27 @@ import java.time.LocalDateTime
 
 plugins {
 	id 'com.android.application'
-	id 'kotlin-android'
 	id 'com.google.devtools.ksp'
 	id 'kotlin-parcelize'
-	id 'dagger.hilt.android.plugin'
+	id 'com.google.dagger.hilt.android'
 	id 'androidx.room'
 	id 'org.jetbrains.kotlin.plugin.serialization'
+	id 'org.jetbrains.kotlin.plugin.compose'
 	// enable if needed
 	// id 'dev.reformator.stacktracedecoroutinator'
 }
 
 android {
 	compileSdk = 36
-	buildToolsVersion = '35.0.0'
+	buildToolsVersion = '36.0.0'
 	namespace = 'org.koitharu.kotatsu'
 
 	defaultConfig {
-		applicationId 'com.aistudio.kotatsu.manga'
-		minSdk = 23
+		applicationId 'com.kriztech.krizcomix'
+		minSdk = 27
 		targetSdk = 36
-		versionCode = 1033
-		versionName = '9.4.1'
+		versionCode = 1
+		versionName = '1.0.0'
 		generatedDensities = []
 		testInstrumentationRunner 'org.koitharu.kotatsu.HiltTestRunner'
 		ksp {
@@ -64,7 +64,7 @@ android {
 			minifyEnabled false
 			shrinkResources false
 			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-			signingConfig signingConfigs.release
+			signingConfig signingConfigs.release.storeFile?.exists() ? signingConfigs.release : signingConfigs.debugConfig
 		}
 		nightly {
 			initWith release
@@ -74,8 +74,13 @@ android {
 	buildFeatures {
 		viewBinding true
 		buildConfig true
+		resValues true
+		compose true
 	}
 	packagingOptions {
+		jniLibs {
+			useLegacyPackaging = true
+		}
 		resources {
 			excludes += [
 				'META-INF/README.md',
@@ -92,26 +97,6 @@ android {
 		sourceCompatibility JavaVersion.VERSION_11
 		targetCompatibility JavaVersion.VERSION_11
 	}
-	kotlinOptions {
-		jvmTarget = JavaVersion.VERSION_11.toString()
-		freeCompilerArgs += [
-			'-opt-in=kotlin.ExperimentalStdlibApi',
-			'-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi',
-			'-opt-in=kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi',
-			'-opt-in=kotlinx.coroutines.InternalForInheritanceCoroutinesApi',
-			'-opt-in=kotlinx.coroutines.FlowPreview',
-			'-opt-in=kotlin.contracts.ExperimentalContracts',
-			'-opt-in=coil3.annotation.ExperimentalCoilApi',
-			'-opt-in=coil3.annotation.InternalCoilApi',
-			'-opt-in=kotlinx.serialization.ExperimentalSerializationApi',
-			'-Xjspecify-annotations=strict',
-			'-Xannotation-default-target=first-only',
-			'-Xtype-enhancement-improvements-strict-mode'
-		]
-	}
-	room {
-		schemaDirectory "$projectDir/schemas"
-	}
 	lint {
 		abortOnError true
 		disable 'MissingTranslation', 'PrivateResource', 'SetJavaScriptEnabled', 'SimpleDateFormat'
@@ -119,9 +104,6 @@ android {
 	testOptions {
 		unitTests.includeAndroidResources true
 		unitTests.returnDefaultValues false
-		kotlinOptions {
-			freeCompilerArgs += ['-opt-in=org.koitharu.kotatsu.parsers.InternalParsersApi']
-		}
 	}
 	applicationVariants.configureEach { variant ->
 		if (variant.name == 'nightly') {
@@ -133,12 +115,38 @@ android {
 		}
 	}
 }
+
+kotlin {
+	compilerOptions {
+		jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
+		freeCompilerArgs.addAll(
+			'-opt-in=kotlin.ExperimentalStdlibApi',
+			'-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi',
+			'-opt-in=kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi',
+			'-opt-in=kotlinx.coroutines.InternalForInheritanceCoroutinesApi',
+			'-opt-in=kotlinx.coroutines.FlowPreview',
+			'-opt-in=kotlin.contracts.ExperimentalContracts',
+			'-opt-in=coil3.annotation.ExperimentalCoilApi',
+			'-opt-in=coil3.annotation.InternalCoilApi',
+			'-opt-in=kotlinx.serialization.ExperimentalSerializationApi',
+			'-opt-in=org.koitharu.kotatsu.parsers.InternalParsersApi',
+			'-Xjspecify-annotations=strict',
+			'-Xannotation-default-target=first-only',
+			'-Xtype-enhancement-improvements-strict-mode'
+		)
+	}
+}
+
+room {
+	schemaDirectory "$projectDir/schemas"
+}
+
 dependencies {
 	def parsersVersion = libs.versions.parsers.get()
 	if (System.properties.containsKey('parsersVersionOverride')) {
 		// usage:
 		// -DparsersVersionOverride=$(curl -s https://api.github.com/repos/kotatsuapp/kotatsu-parsers/commits/master -H "Accept: application/vnd.github.sha" | cut -c -10)
-		parsersVersion = System.getProperty('parsersVersionOverride')
+		parsersVersion = System.getProperty('parsersVersionOverride') ?: '4d1e521aef'
 	}
 	//noinspection UseTomlInstead
 	implementation("com.github.KotatsuApp:kotatsu-parsers:$parsersVersion") {
@@ -151,7 +159,7 @@ dependencies {
 	implementation libs.kotlinx.coroutines.guava
 
 	implementation libs.androidx.appcompat
-	implementation libs.androidx.core
+	implementation libs.androidx.core.ktx
 	implementation libs.androidx.activity
 	implementation libs.androidx.fragment
 	implementation libs.androidx.transition
@@ -198,6 +206,13 @@ dependencies {
 	implementation libs.coil.network
 	implementation libs.coil.gif
 	implementation libs.coil.svg
+	implementation platform(libs.androidx.compose.bom)
+	implementation libs.androidx.compose.ui
+	implementation libs.androidx.compose.ui.graphics
+	implementation libs.androidx.compose.ui.tooling.preview
+	implementation libs.androidx.compose.material3
+	implementation libs.androidx.compose.material.icons.extended
+	implementation libs.coil.compose
 	implementation libs.avif.decoder
 	implementation libs.ssiv
 	implementation libs.disk.lru.cache

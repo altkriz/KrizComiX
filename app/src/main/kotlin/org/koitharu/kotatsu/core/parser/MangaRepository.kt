@@ -6,6 +6,7 @@ import androidx.collection.ArrayMap
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.koitharu.kotatsu.core.cache.MemoryContentCache
 import org.koitharu.kotatsu.core.model.ComiclandMangaSource
+import org.koitharu.kotatsu.core.model.NhentaiMangaSource
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.MangaSourceInfo
 import org.koitharu.kotatsu.core.model.TestMangaSource
@@ -93,6 +94,11 @@ interface MangaRepository {
 			)
 
 			ComiclandMangaSource -> ComiclandMangaRepository(
+				httpClient = loaderContext.httpClient,
+				cache = contentCache,
+			)
+
+			NhentaiMangaSource -> NhentaiMangaRepository(
 				httpClient = loaderContext.httpClient,
 				cache = contentCache,
 			)

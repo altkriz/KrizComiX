@@ -118,15 +118,17 @@ class ComiclandMangaRepository(
 		val authorsArray = data.optJSONArray("authors")
 		if (authorsArray != null) {
 			for (i in 0 until authorsArray.length()) {
-				val a = authorsArray.optString(i)
-				if (a.isNotEmpty()) authorsSet.add(a)
+				val name = authorsArray.optJSONObject(i)?.optString("name")
+					?: authorsArray.optString(i)
+				if (name.isNotEmpty() && name != "null") authorsSet.add(name)
 			}
 		}
 		val artistsArray = data.optJSONArray("artists")
 		if (artistsArray != null) {
 			for (i in 0 until artistsArray.length()) {
-				val a = artistsArray.optString(i)
-				if (a.isNotEmpty()) authorsSet.add(a)
+				val name = artistsArray.optJSONObject(i)?.optString("name")
+					?: artistsArray.optString(i)
+				if (name.isNotEmpty() && name != "null") authorsSet.add(name)
 			}
 		}
 
@@ -134,8 +136,9 @@ class ComiclandMangaRepository(
 		val genresArray = data.optJSONArray("genres")
 		if (genresArray != null) {
 			for (i in 0 until genresArray.length()) {
-				val g = genresArray.optString(i)
-				if (g.isNotEmpty()) {
+				val g = genresArray.optJSONObject(i)?.optString("name")
+					?: genresArray.optString(i)
+				if (g.isNotEmpty() && g != "null") {
 					tagsSet.add(MangaTag(key = g, title = g, source = source))
 				}
 			}
@@ -171,8 +174,8 @@ class ComiclandMangaRepository(
 			manga.rating
 		}
 
-		val desc = data.optString("description").takeIf { it.isNotEmpty() } ?: manga.description
-		val rawCover = data.optString("cover_url").takeIf { it.isNotEmpty() }
+		val desc = if (!data.isNull("description")) data.optString("description").takeIf { it.isNotEmpty() } else null
+		val rawCover = if (!data.isNull("cover_url")) data.optString("cover_url").takeIf { it.isNotEmpty() } else null
 		val resolvedCover = resolveCdnUrl(rawCover) ?: manga.coverUrl
 
 		manga.copy(
@@ -260,7 +263,13 @@ class ComiclandMangaRepository(
 	private fun fetchJsonObject(url: String): JSONObject {
 		val request = Request.Builder()
 			.url(url)
-			.header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+			.header(
+				"User-Agent",
+				"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+			)
+			.header("Accept", "application/json, text/plain, */*")
+			.header("Referer", "$WEB_ORIGIN/")
+			.header("Origin", WEB_ORIGIN)
 			.get()
 			.build()
 		httpClient.newCall(request).execute().use { response ->
